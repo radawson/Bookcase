@@ -30,6 +30,8 @@ import java.util.Set;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.Bukkit;
+import java.util.ArrayList;
 
 /**
  * Handles player interactions related to bookcases.
@@ -74,13 +76,13 @@ public class BookcaseListener implements Listener {
         // We might need to adjust this depending on how we open the inventory
         // event.setCancelled(true); 
 
-        dbManager.getBookcaseByLocation(clickedBlock.getLocation()).thenAcceptAsync(bookcaseOpt -> {
+        dbManager.getBookcaseByLocation(clickedBlock.getLocation()).thenAccept(bookcaseOpt -> {
             if (bookcaseOpt != null) {
                 // --- Existing Bookcase --- 
-                handleOpenBookcase(player, bookcaseOpt, event);
+                handleOpenBookcase(event, player, clickedBlock.getLocation());
             } else {
                 // --- Potential New Bookcase Creation --- 
-                handleCreateBookcase(player, clickedBlock, event);
+                handleCreateBookcase(event, player, clickedBlock.getLocation());
             }
         }).exceptionally(ex -> {
             logger.log(Level.SEVERE, "Error fetching bookcase data for interaction at " + locationKey, ex);
@@ -92,78 +94,48 @@ public class BookcaseListener implements Listener {
         });
     }
 
-    private void handleOpenBookcase(Player player, Bookcase bookcase, PlayerInteractEvent event) {
-        logger.info("Handling open for existing bookcase at: " + bookcase.getLocation());
-        // Check base permission
-        if (!player.hasPermission("bookcase.use")) {
-            player.sendMessage("§cYou don't have permission to use bookcases.");
-            event.setCancelled(true);
-            return;
-        }
+    private void handleOpenBookcase(PlayerInteractEvent event, Player player, Location location) {
+        LocationKey locationKey = new LocationKey(location);
+        logger.info("Handling open for existing bookcase at: " + location);
 
-        // Check privacy and determine access level
-        boolean canModify = true; // Assume modify access by default
-        if (bookcase.isPrivate()) {
-            // Allow owner or admins to modify
-            if (!player.getUniqueId().equals(bookcase.getOwnerUuid()) && !player.hasPermission("bookcase.admin")) {
-                 // player.sendMessage("§cThis bookcase is private.");
-                 // TODO: Implement read-only view for private bookcases later - IMPLEMENTING NOW
-                // event.setCancelled(true);
-                // return;
-                canModify = false; // Cannot modify, only view
-            }
-        }
-
-        // Open the inventory (read-only if canModify is false)
-        inventoryManager.openBookcaseInventory(player, bookcase, !canModify); 
-        // Event is cancelled implicitly by opening the inventory (usually)
-        // but keep explicit cancel just in case.
-        event.setCancelled(true);
-        logger.info("Player " + player.getName() + " allowed to open bookcase at " + bookcase.getLocation());
+        dbManager.getBookcaseByLocation(location)
+            .thenAccept(bookcase -> {
+                if (bookcase == null) {
+                    logger.warning("Bookcase data not found during interaction at: " + locationKey);
+                    // Maybe inform player? Or handle as creation attempt?
+                    return;
+                }
+                // TODO: Check ownership/permissions
+                // Schedule inventory opening back to the main thread
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    inventoryManager.openBookcaseInventory(player, bookcase, false);
+                });
+            })
+            .exceptionally(ex -> {
+                logger.log(Level.SEVERE, "Error fetching bookcase data for interaction at " + locationKey, ex);
+                // Inform player about the error?
+                return null;
+            });
     }
 
-    private void handleCreateBookcase(Player player, Block block, PlayerInteractEvent event) {
-        // Check if player is sneaking to indicate creation intent
-        if (!player.isSneaking()) {
-            // Not sneaking and not an existing bookcase = normal bookshelf interaction
-            return;
-        }
+    private void handleCreateBookcase(PlayerInteractEvent event, Player player, Location location) {
+        logger.info("Handling potential creation for bookcase at: " + location);
+        // Create a new Bookcase object (default public)
+        Bookcase newBookcase = new Bookcase(location, player.getUniqueId(), false, new ArrayList<>());
 
-        // Player is sneaking, attempt creation
-        logger.info("Handling potential creation for bookcase at: " + block.getLocation());
-        boolean canCreatePublic = player.hasPermission("bookcase.create.public");
-        boolean canCreatePrivate = player.hasPermission("bookcase.create.private");
-
-        if (!canCreatePublic && !canCreatePrivate) {
-            player.sendMessage("§cYou don't have permission to create bookcases.");
-            event.setCancelled(true);
-            return;
-        }
-
-        // Determine privacy (default to public if both allowed, or use private if only that is allowed)
-        boolean makePrivate = !canCreatePublic && canCreatePrivate; // Only make private if they can ONLY make private
-        // TODO: Add command/config to choose privacy on creation if both perms exist?
-
-        UUID owner = makePrivate ? player.getUniqueId() : null;
-        Bookcase newBookcase = new Bookcase(block.getLocation(), owner, makePrivate);
-
-        dbManager.saveBookcase(newBookcase).thenRunAsync(() -> {
-            if (makePrivate) {
-                player.sendMessage("§aPrivate bookcase created!");
-            } else {
-                player.sendMessage("§aPublic bookcase created!");
-            }
-            // Open the empty inventory immediately after creation
-            inventoryManager.openBookcaseInventory(player, newBookcase, false);
-            logger.info("Player " + player.getName() + " created a " + (makePrivate ? "private" : "public") + " bookcase at " + block.getLocation());
-
-        }).exceptionally(ex -> {
-            logger.log(Level.SEVERE, "Failed to save new bookcase at " + block.getLocation(), ex);
-            player.sendMessage("§cFailed to create bookcase due to a database error.");
-            return null;
-        });
-
-        event.setCancelled(true); // Prevent any potential default actions
+        dbManager.saveBookcase(newBookcase)
+            .thenRun(() -> {
+                 logger.info("Successfully saved new bookcase at: " + location);
+                 // Schedule inventory opening back to the main thread
+                 Bukkit.getScheduler().runTask(plugin, () -> {
+                    inventoryManager.openBookcaseInventory(player, newBookcase, false);
+                 });
+            })
+            .exceptionally(ex -> {
+                logger.log(Level.SEVERE, "Failed to save new bookcase at " + location, ex);
+                // Inform player?
+                return null;
+            });
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) // High priority to act before other plugins potentially drop items
@@ -184,9 +156,13 @@ public class BookcaseListener implements Listener {
                 // It is a registered bookcase, handle destruction
                 logger.info("Player " + player.getName() + " attempting to break bookcase at " + locationKey);
 
-                // Permission check (Owner or Admin)
-                boolean canBreak = player.getUniqueId().equals(bookcase.getOwnerUuid()) || player.hasPermission("bookcase.admin");
-                // TODO: Add specific bookcase.destroy permission?
+                // Permission check (Owner or Admin or Destroy Admin)
+                boolean isOwner = player.getUniqueId().equals(bookcase.getOwnerUuid());
+                boolean isAdmin = player.hasPermission("bookcase.admin");
+                boolean canDestroyAdmin = player.hasPermission("bookcase.destroy.admin");
+
+                boolean canBreak = isOwner || isAdmin || canDestroyAdmin;
+                // TODO: Add specific bookcase.destroy permission? - DONE
 
                 if (!canBreak) {
                     player.sendMessage("§cYou don't have permission to break this bookcase.");

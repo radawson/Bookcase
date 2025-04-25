@@ -41,6 +41,8 @@ A Spigot/Paper plugin that allows players to use Bookshelf blocks as functional 
     *   Permission: `bookcase.use` (required for all subcommands)
 *   `/bookcase reload`: Reloads the `config.yml` file.
     *   Permission: `bookcase.admin`
+*   `/bookcase info`: Displays the owner and privacy status of the targeted bookcase.
+    *   Requires `bookcase.use` permission.
 *   `/bookcase public`: Sets the targeted bookcase (must be looking at it) to public.
     *   Requires ownership or `bookcase.admin` permission.
 *   `/bookcase private`: Sets the targeted bookcase to private, making the command user the owner.
@@ -63,6 +65,9 @@ A Spigot/Paper plugin that allows players to use Bookshelf blocks as functional 
     *   Allows modifying privacy/owner of any bookcase.
     *   Allows using `/bookcase reload`, `/bookcase setowner`, `/bookcase spy`.
     *   Inherits all other `bookcase.*` permissions.
+    *   Default: `op`
+*   `bookcase.destroy.admin`: Allows breaking any bookcase, regardless of ownership.
+    *   Does NOT grant other admin permissions.
     *   Default: `op`
 
 ## Configuration (`config.yml`)

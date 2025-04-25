@@ -22,6 +22,7 @@ import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import java.util.UUID;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.command.ConsoleCommandSender;
 
 /**
  * Handles the /bookcase command and its subcommands.
@@ -46,7 +47,7 @@ public class BookcaseCommandExecutor implements CommandExecutor {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 0) {
             // TODO: Show help message
-            sender.sendMessage("§eUsage: /" + label + " <reload|public|private|setowner|spy>");
+            sender.sendMessage("§eUsage: /" + label + " <reload|public|private|setowner|spy|info>");
             return true;
         }
 
@@ -63,6 +64,8 @@ public class BookcaseCommandExecutor implements CommandExecutor {
                 return handleSetOwner(sender, args);
             case "spy":
                  return handleSpy(sender);
+            case "info":
+                return handleInfoCommand(sender);
             default:
                 sender.sendMessage("§cUnknown subcommand: " + args[0]);
                 return false; // Indicates incorrect usage according to Bukkit convention
@@ -258,6 +261,64 @@ public class BookcaseCommandExecutor implements CommandExecutor {
             logger.log(Level.FINE, "Exception handled from getTargetedBookcase in spy: " + ex.getMessage());
              return null;
          });
+
+        return true;
+    }
+
+    private boolean handleInfoCommand(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "This command can only be run by a player.");
+            return true;
+        }
+
+        Block targetBlock = player.getTargetBlockExact(5); // Max distance 5 blocks
+        if (targetBlock == null || targetBlock.getType() != Material.BOOKSHELF) {
+            player.sendMessage(ChatColor.RED + "You must be looking directly at a bookshelf.");
+            return true;
+        }
+
+        LocationKey locationKey = new LocationKey(targetBlock.getLocation());
+        plugin.getDatabaseManager().getBookcaseByLocation(targetBlock.getLocation())
+            .thenAcceptAsync((Bookcase bookcase) -> {
+                if (bookcase == null) {
+                    // Schedule message back to main thread
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        player.sendMessage(ChatColor.YELLOW + "This bookshelf is not a registered bookcase.");
+                    });
+                    return;
+                }
+
+                // Fetch owner name (asynchronously, potentially blocking)
+                String ownerName = "None (Public)";
+                if (bookcase.getOwnerUuid() != null) {
+                    OfflinePlayer owner = Bukkit.getOfflinePlayer(bookcase.getOwnerUuid());
+                    ownerName = owner.getName() != null ? owner.getName() : "Unknown (" + bookcase.getOwnerUuid().toString() + ")";
+                }
+                final String finalOwnerName = ownerName; // Final for lambda
+
+                // Format message and send on main thread
+                String privacy = bookcase.isPrivate() ? "Private" : "Public";
+                String header = String.format("%s--- Bookcase Info [%d, %d, %d] ---",
+                                           ChatColor.GOLD, targetBlock.getX(), targetBlock.getY(), targetBlock.getZ());
+                String ownerLine = String.format("%sOwner: %s%s",
+                                            ChatColor.GRAY, ChatColor.WHITE, finalOwnerName);
+                String statusLine = String.format("%sStatus: %s%s",
+                                             ChatColor.GRAY, ChatColor.WHITE, privacy);
+
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    player.sendMessage(header);
+                    player.sendMessage(ownerLine);
+                    player.sendMessage(statusLine);
+                });
+
+            })
+            .exceptionally(ex -> {
+                plugin.getLogger().log(Level.SEVERE, "Error fetching bookcase info for " + player.getName() + " at " + locationKey, ex);
+                 Bukkit.getScheduler().runTask(plugin, () -> {
+                    player.sendMessage(ChatColor.RED + "An error occurred while retrieving bookcase information.");
+                 });
+                return null;
+            });
 
         return true;
     }

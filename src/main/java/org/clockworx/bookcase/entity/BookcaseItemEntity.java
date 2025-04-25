@@ -40,7 +40,7 @@ public class BookcaseItemEntity {
 
     // --- Other Fields ---
 
-    @Lob // Large Object Binary type for storing item data
+    @Lob // Large Object Binary type for storing item data - Restored for MySQL/standard compliance
     @Column(name = "item_data", nullable = false)
     private byte[] itemData; // Serialized ItemStack
 
