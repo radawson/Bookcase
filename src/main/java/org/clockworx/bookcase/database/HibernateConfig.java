@@ -1,22 +1,17 @@
 package org.clockworx.bookcase.database;
 
+import java.io.File;
+import java.util.Properties;
+import java.util.logging.Level;
+
 import org.clockworx.bookcase.BookcasePlugin;
 import org.clockworx.bookcase.config.PluginConfig;
-// TODO: Import Bookcase entity classes once created
-// import org.clockworx.bookcase.entity.BookcaseEntity;
-// import org.clockworx.bookcase.entity.BookcaseItemEntity;
 import org.clockworx.bookcase.entity.BookcaseEntity;
 import org.clockworx.bookcase.entity.BookcaseItemEntity;
-import org.clockworx.bookcase.entity.LocationKey; // Not strictly needed but good practice
-
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.cfg.Environment;
 import org.hibernate.hikaricp.internal.HikariCPConnectionProvider;
-
-import java.io.File;
-import java.util.Properties;
-import java.util.logging.Level;
 
 /**
  * Configures and initializes Hibernate ORM for the Bookcase plugin.
@@ -69,7 +64,7 @@ public class HibernateConfig {
                 // Database-specific settings
                 if ("mysql".equalsIgnoreCase(dbType)) {
                     plugin.getLogger().log(Level.INFO, "Configuring Hibernate for MySQL...");
-                    settings.put(Environment.DIALECT, "org.hibernate.dialect.MySQLDialect");
+                    // settings.put(Environment.DIALECT, "org.hibernate.dialect.MySQLDialect");
                     settings.put(Environment.CONNECTION_PROVIDER, HikariCPConnectionProvider.class.getName()); // Use class name string
 
                     // Hikari Specific Properties for MySQL

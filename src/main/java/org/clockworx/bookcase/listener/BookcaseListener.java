@@ -1,37 +1,37 @@
 package org.clockworx.bookcase.listener;
 
-import org.bukkit.event.Listener;
-import org.clockworx.bookcase.BookcasePlugin;
-import org.clockworx.bookcase.config.PluginConfig;
-import org.clockworx.bookcase.database.DatabaseManager;
-import org.clockworx.bookcase.inventory.InventoryManager;
-
+import java.util.ArrayList;
+import java.util.Set;
+import java.util.concurrent.CompletionException;
+import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.clockworx.bookcase.BookcasePlugin;
+import org.clockworx.bookcase.config.PluginConfig;
+import org.clockworx.bookcase.database.DatabaseManager;
 import org.clockworx.bookcase.entity.LocationKey;
+import org.clockworx.bookcase.inventory.InventoryManager;
 import org.clockworx.bookcase.model.Bookcase;
 
-import java.util.concurrent.CompletionException;
-import java.util.logging.Level;
-import java.util.UUID;
-import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.GameMode;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.inventory.Inventory;
-import java.util.Set;
-import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.ChatColor;
-import org.bukkit.Location;
-import org.bukkit.Bukkit;
-import java.util.ArrayList;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 
 /**
  * Handles player interactions related to bookcases.
@@ -252,7 +252,7 @@ public class BookcaseListener implements Listener {
 
         // --- Read-Only Check --- 
         if (inventoryManager.isReadOnly(topInventory)) {
-            player.sendMessage(ChatColor.RED + "This bookcase is currently read-only.");
+            player.sendMessage(Component.text("This bookcase is currently read-only.", NamedTextColor.RED));
             event.setCancelled(true);
             return;
         }

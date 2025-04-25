@@ -23,6 +23,12 @@ import java.util.UUID;
 public class BookcaseEntity {
 
     @EmbeddedId
+    @AttributeOverrides({
+        @AttributeOverride(name = "worldUuid", column = @Column(name = "world_uuid")),
+        @AttributeOverride(name = "x", column = @Column(name = "x")),
+        @AttributeOverride(name = "y", column = @Column(name = "y")),
+        @AttributeOverride(name = "z", column = @Column(name = "z"))
+    })
     private LocationKey locationKey;
 
     @Column(name = "owner_uuid", length = 36)

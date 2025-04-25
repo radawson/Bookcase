@@ -66,8 +66,10 @@ public class DatabaseInitializer {
         flywayConfig
             .locations(location) // Path to migration scripts within the JAR
             .dataSource(url, user, password)
-            .baselineOnMigrate(true) // Automatically baseline if schema is not empty but no history table exists
-            .baselineVersion("1")     // Treat existing schema as version 1 if baselining
+            // Use baseline for existing shared schemas: create history table marked as V0,
+            // then proceed to run V1+ migrations normally.
+            .baselineOnMigrate(true)
+            .baselineVersion("0")
             .table(config.getTablePrefix() + "flyway_schema_history"); // Use prefix from config
 
         try {

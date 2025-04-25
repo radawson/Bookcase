@@ -41,7 +41,8 @@ public class BookcaseItemEntity {
     // --- Other Fields ---
 
     @Lob // Large Object Binary type for storing item data - Restored for MySQL/standard compliance
-    @Column(name = "item_data", nullable = false)
+    // Explicitly define the column type Hibernate should expect, matching the Flyway script
+    @Column(name = "item_data", nullable = false, columnDefinition = "BLOB")
     private byte[] itemData; // Serialized ItemStack
 
     @CreationTimestamp
@@ -54,7 +55,7 @@ public class BookcaseItemEntity {
     @AllArgsConstructor
     public static class BookcaseItemPK implements Serializable {
         private static final long serialVersionUID = 1L; // Recommended for Serializable classes
-        private LocationKey bookcase; // Must match the type and name of the @ManyToOne field above
+        private BookcaseEntity bookcase;
         private int slot;
     }
 } 

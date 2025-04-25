@@ -1,5 +1,12 @@
 package org.clockworx.bookcase.inventory;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
+import java.util.stream.IntStream;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -9,14 +16,6 @@ import org.clockworx.bookcase.BookcasePlugin;
 import org.clockworx.bookcase.database.DatabaseManager;
 import org.clockworx.bookcase.entity.LocationKey;
 import org.clockworx.bookcase.model.Bookcase;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.logging.Level;
-import java.util.stream.IntStream;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Manages the creation, tracking, and saving of custom bookcase inventories.

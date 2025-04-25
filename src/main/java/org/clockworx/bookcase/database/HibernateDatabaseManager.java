@@ -1,7 +1,5 @@
 package org.clockworx.bookcase.database;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +12,6 @@ import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.io.BukkitObjectInputStream;
-import org.bukkit.util.io.BukkitObjectOutputStream;
 import org.clockworx.bookcase.BookcasePlugin;
 import org.clockworx.bookcase.entity.BookcaseEntity;
 import org.clockworx.bookcase.entity.BookcaseItemEntity;
@@ -308,13 +304,10 @@ public class HibernateDatabaseManager implements DatabaseManager {
 
     private byte[] serializeItemStack(ItemStack item) {
         if (item == null) return null;
-        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-             BukkitObjectOutputStream dataOutput = new BukkitObjectOutputStream(outputStream)) {
-
-            dataOutput.writeObject(item);
-            return outputStream.toByteArray();
-
-        } catch (IOException e) {
+        try {
+             // Use modern Paper API serialization
+            return item.serializeAsBytes();
+        } catch (Exception e) { // Catch broader exceptions just in case
             plugin.getLogger().log(Level.SEVERE, "Failed to serialize ItemStack: " + item.getType(), e);
             return null;
         }
@@ -322,13 +315,11 @@ public class HibernateDatabaseManager implements DatabaseManager {
 
     private ItemStack deserializeItemStack(BookcaseItemEntity itemEntity) {
         if (itemEntity == null || itemEntity.getItemData() == null) return null;
-        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(itemEntity.getItemData());
-             BukkitObjectInputStream dataInput = new BukkitObjectInputStream(inputStream)) {
-
-            return (ItemStack) dataInput.readObject();
-
-        } catch (IOException | ClassNotFoundException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to deserialize ItemStack from database for slot " + itemEntity.getSlot() + " at " + itemEntity.getBookcase().getLocationKey(), e);
+        try {
+            // Use modern Paper API deserialization
+            return ItemStack.deserializeBytes(itemEntity.getItemData());
+        } catch (Exception e) { // Catch broader exceptions, e.g., IllegalArgumentException
+            plugin.getLogger().log(Level.SEVERE, "Failed to deserialize ItemStack from database for slot " + itemEntity.getSlot() + " at " + (itemEntity.getBookcase() != null ? itemEntity.getBookcase().getLocationKey() : "<unknown bookcase>"), e);
             return null;
         }
     }

@@ -1,18 +1,18 @@
 package org.clockworx.bookcase;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 import org.bukkit.plugin.java.JavaPlugin;
+import org.clockworx.bookcase.command.BookcaseCommandExecutor;
 import org.clockworx.bookcase.config.PluginConfig;
 import org.clockworx.bookcase.database.DatabaseInitializer;
 import org.clockworx.bookcase.database.DatabaseManager;
 import org.clockworx.bookcase.database.HibernateConfig;
 import org.clockworx.bookcase.database.HibernateDatabaseManager;
-import org.flywaydb.core.api.FlywayException;
 import org.clockworx.bookcase.inventory.InventoryManager;
 import org.clockworx.bookcase.listener.BookcaseListener;
-import org.clockworx.bookcase.command.BookcaseCommandExecutor;
-
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import org.flywaydb.core.api.FlywayException;
 
 /**
  * Main class for the Bookcase plugin.
@@ -28,7 +28,7 @@ public class BookcasePlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        LOGGER.info("Enabling Bookcase plugin v" + getDescription().getVersion() + "...");
+        LOGGER.info("Enabling Bookcase plugin v" + getPluginMeta().getVersion() + "...");
 
         // 1. Load configuration
         try {
@@ -91,7 +91,7 @@ public class BookcasePlugin extends JavaPlugin {
         getCommand("bookcase").setExecutor(new BookcaseCommandExecutor(this));
         LOGGER.info("Commands registered.");
 
-        LOGGER.info("Bookcase plugin v" + getDescription().getVersion() + " enabled successfully.");
+        LOGGER.info("Bookcase plugin v" + getPluginMeta().getVersion() + " enabled successfully.");
     }
 
     @Override

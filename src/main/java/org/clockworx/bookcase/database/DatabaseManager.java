@@ -1,13 +1,12 @@
 package org.clockworx.bookcase.database;
 
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
-import org.clockworx.bookcase.model.Bookcase;
 import org.clockworx.bookcase.entity.LocationKey;
-
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import org.clockworx.bookcase.model.Bookcase;
 
 /**
  * Interface for database operations related to bookcases.
