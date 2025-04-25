@@ -8,7 +8,7 @@ plugins {
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.16"
 }
 
-group = "org.clockworx"
+group = "org.clockworx.bookcase"
 
 repositories {
     mavenCentral()
@@ -38,8 +38,14 @@ dependencies {
     // Logging - Make sure we use compatible versions
     implementation("org.jboss.logging:jboss-logging:3.5.3.Final")
     implementation("org.jboss.logging:jboss-logging-annotations:2.2.1.Final")
-    implementation("org.slf4j:slf4j-api:2.0.9")
-    implementation("org.slf4j:slf4j-jdk14:2.0.9")
+    // Use Logback for SLF4J implementation compatible with Paper
+    implementation("ch.qos.logback:logback-classic:1.5.6") 
+    // implementation("org.slf4j:slf4j-api:2.0.9") // Provided by Paper/Logback
+    // implementation("org.slf4j:slf4j-jdk14:2.0.9") // Replaced by Logback
+    
+    // Lombok (for boilerplate code reduction)
+    compileOnly("org.projectlombok:lombok:1.18.34")
+    annotationProcessor("org.projectlombok:lombok:1.18.34")
     
     // Add any additional dependencies here
     // testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
@@ -60,46 +66,56 @@ println("Initial project version from properties: $version")
 project.version = version.toString() 
 
 // Task to increment the patch version in gradle.properties
-val incrementPatchVersion by tasks.register("incrementPatchVersion") {
-    doLast { // Use doLast to ensure file access happens at execution time
-        val propsFile = project.file("gradle.properties")
+// Refactored to declare inputs/outputs for configuration cache compatibility
+abstract class IncrementPatchVersionTask : DefaultTask() {
+
+    // @get:InputFile // Removed - Declaring as OutputFile is sufficient for modification
+    @get:OutputFile // Declaring it as the output
+    abstract val propertiesFile: RegularFileProperty
+
+    @TaskAction
+    fun execute() {
+        val propsFile = propertiesFile.get().asFile
         if (!propsFile.exists()) {
-            throw GradleException("gradle.properties file not found!")
+            throw GradleException("gradle.properties file not found at: ${propsFile.path}")
         }
 
         val props = Properties()
-        // Use try-with-resources equivalent for safe file handling
         propsFile.reader(Charsets.UTF_8).use { reader ->
             props.load(reader)
         }
 
         val currentVersion = props.getProperty("version")
         if (currentVersion == null) {
-            throw GradleException("Could not find 'version' property in gradle.properties")
+            throw GradleException("Could not find 'version' property in ${propsFile.path}")
         }
-        println("Current version from file: $currentVersion")
+        logger.quiet("Current version from file: $currentVersion")
 
-        // Regex to parse Major.Minor.Patch[-Suffix]
         val versionRegex = """^(\d+)\.(\d+)\.(\d+)(.*)$""".toRegex()
         val matchResult = versionRegex.find(currentVersion)
             ?: throw GradleException("Version '$currentVersion' does not match expected Major.Minor.Patch format.")
 
-        // Destructure the groups
         val (majorStr, minorStr, patchStr, suffix) = matchResult.destructured
-
         var patch = patchStr.toInt()
-        patch++ // Increment the patch number
+        patch++
 
         val newVersion = "${majorStr}.${minorStr}.$patch$suffix"
-        println("Incremented version to: $newVersion")
+        logger.quiet("Incremented version to: $newVersion")
 
         props.setProperty("version", newVersion)
-        // Write back to the properties file safely
         propsFile.writer(Charsets.UTF_8).use { writer ->
-             // Pass null for comments to avoid the timestamp comment
             props.store(writer, null)
         }
     }
+}
+
+// Register the task using the custom task class
+val incrementPatchVersion = tasks.register<IncrementPatchVersionTask>("incrementPatchVersion") {
+    propertiesFile.set(project.layout.projectDirectory.file("gradle.properties"))
+    // Ensure this task only runs if the properties file exists
+    onlyIf { propertiesFile.get().asFile.exists() }
+    // Ensure this task always runs, as it modifies its output in place
+    outputs.upToDateWhen { false }
 }
 
 tasks {
@@ -110,40 +126,43 @@ tasks {
 
     // Configure shadowJar - critical for proper relocation
     shadowJar {
-        enableRelocation = true
+        enableRelocation = false
         archiveClassifier.set("all")
 
         // Relocate packages - include all required dependencies
-        relocate("com.zaxxer.hikari", "org.clockworx.vampire.lib.hikari")
-        relocate("org.hibernate", "org.clockworx.vampire.lib.hibernate")
-        relocate("org.jboss.logging", "org.clockworx.vampire.lib.jboss.logging")
-        relocate("jakarta.persistence", "org.clockworx.vampire.lib.jakarta.persistence")
-        relocate("org.slf4j", "org.clockworx.vampire.lib.slf4j")
-        relocate("org.flywaydb", "org.clockworx.vampire.lib.flywaydb")
+        relocate("com.zaxxer.hikari", "org.clockworx.bookcase.lib.hikari")
+        relocate("org.hibernate", "org.clockworx.bookcase.lib.hibernate")
+        relocate("org.jboss.logging", "org.clockworx.bookcase.lib.jboss.logging")
+        relocate("jakarta.persistence", "org.clockworx.bookcase.lib.jakarta.persistence")
+        // SLF4J API is usually provided by the server environment (like Paper), avoid relocating unless necessary
+        // relocate("org.slf4j", "org.clockworx.bookcase.lib.slf4j") 
+        relocate("org.flywaydb", "org.clockworx.bookcase.lib.flywaydb")
+        relocate("ch.qos.logback", "org.clockworx.bookcase.lib.logback") // Relocate Logback
+        // Relocate the Xerial part of SQLite driver, but NOT the core org.sqlite part
+        relocate("org.xerial.sqlite", "org.clockworx.bookcase.lib.xerial.sqlite")
         
-        // Exclude drivers from being embedded if they are provided by server/environment
-        exclude("org/sqlite/**")
-        exclude("org/postgresql/**")
+        // IMPORTANT: Specifically exclude the core SQLite package from relocation
+        // to prevent breaking native library loading (JNI).
+        exclude("org/sqlite/**") 
 
         // Merge service files - critical for service provider loading
         mergeServiceFiles()
     }
 
-    
-
     // Configure jar task
     jar {
         manifest {
             attributes(
-                "Name" to project.name,
+                "Name" to "Bookcase",
                 "Version" to provider { project.version.toString() },
-                "Description" to "A modern vampire plugin for Minecraft",
-                "Authors" to "MassiveCraft, ClockWorX",
-                "Main" to "org.clockworx.vampire.VampirePlugin"
+                "Description" to "Stores books and other readable items in bookcases.", 
+                "Authors" to "ClockWorX", 
+                "Website" to "https://gitlab.clockworx.org/dawsonra/Bookcase",
+                "Main" to "org.clockworx.bookcase.BookcasePlugin" 
             )
         }
         from("LICENSE") {
-            rename { "${it}_${project.name}" }
+            rename { "${it}_bookcase" }
         }
         dependsOn("shadowJar")
     }
@@ -161,7 +180,7 @@ tasks {
     processResources {
         filesMatching(listOf("plugin.yml", "config.yml", "languages/**")) {
             expand(
-                "version" to project.version
+                "version" to version
             )
         }
     }

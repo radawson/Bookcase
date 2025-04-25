@@ -1,0 +1,92 @@
+# Bookcase Plugin
+
+A Spigot/Paper plugin that allows players to use Bookshelf blocks as functional storage for books and other configurable readable items.
+
+## Features
+
+*   **Store Readable Items:** Store books (written, writable, enchanted), maps, paper, scrolls (if added via config), etc., inside bookshelf blocks.
+*   **Chest-like GUI:** Interact with bookshelves using a standard 27-slot inventory GUI.
+*   **Public/Private:** Create public bookcases accessible by anyone or private ones owned by a specific player.
+*   **Permissions:** Control who can use, create public, create private, break, and administer bookcases.
+*   **Configurable Items:** Define exactly which item `Material` types are allowed in bookcases via `config.yml`.
+*   **Persistent Storage:** Uses a database (SQLite or MySQL) to store bookcase data, ensuring items persist across server restarts.
+*   **Database Migrations:** Uses Flyway to automatically manage database schema updates.
+
+## Installation
+
+1.  Download the latest `Bookcase-x.y.z-all.jar` file from the [Releases page](https://gitlab.clockworx.org/dawsonra/Bookcase/releases) (Replace with actual link when available).
+2.  Place the downloaded JAR file into your server's `plugins` directory.
+3.  Restart your Minecraft server.
+4.  The plugin will generate its default configuration file (`config.yml`) and database file (if using SQLite) inside `plugins/Bookcase/`.
+5.  Adjust the `config.yml` file as needed (especially database settings if using MySQL) and restart the server or use `/bookcase reload`.
+
+## Usage
+
+*   **Creating a Bookcase:** Sneak (shift) and right-click on a standard Bookshelf block.
+    *   If you have `bookcase.create.public` permission (and not `bookcase.create.private`), a public bookcase is created.
+    *   If you have `bookcase.create.private` permission (and not `bookcase.create.public`), a private bookcase owned by you is created.
+    *   If you have both, it currently defaults to public (this might become configurable).
+*   **Opening a Bookcase:** Right-click on a bookshelf block that has been converted into a bookcase.
+*   **Private Bookcases:**
+    *   Only the owner (the player who created it or assigned via `/bookcase setowner`) or players with `bookcase.admin` permission can add or remove items.
+    *   Other players with `bookcase.use` permission can view the contents but cannot modify them.
+*   **Breaking a Bookcase:**
+    *   Only the owner or players with `bookcase.admin` can break a registered bookcase block.
+    *   When broken (by an authorized player not in Creative mode), the contents of the bookcase will drop at the block's location.
+    *   The database entry for the bookcase is removed.
+
+## Commands
+
+*   `/bookcase` or `/bc`: Base command.
+    *   Permission: `bookcase.use` (required for all subcommands)
+*   `/bookcase reload`: Reloads the `config.yml` file.
+    *   Permission: `bookcase.admin`
+*   `/bookcase public`: Sets the targeted bookcase (must be looking at it) to public.
+    *   Requires ownership or `bookcase.admin` permission.
+*   `/bookcase private`: Sets the targeted bookcase to private, making the command user the owner.
+    *   Requires ownership (if already private) or `bookcase.admin` permission.
+*   `/bookcase setowner <player_name>`: Sets the owner of the targeted *private* bookcase.
+    *   Permission: `bookcase.admin`
+*   `/bookcase spy`: Opens the targeted bookcase inventory in read-only mode.
+    *   Permission: `bookcase.admin`
+
+## Permissions
+
+*   `bookcase.use`: Allows opening and viewing public/private bookcases (if allowed by privacy). Base permission for commands.
+    *   Default: `true`
+*   `bookcase.create.public`: Allows creating public bookcases by shift-right-clicking bookshelves.
+    *   Default: `true`
+*   `bookcase.create.private`: Allows creating private bookcases by shift-right-clicking bookshelves.
+    *   Default: `op`
+*   `bookcase.admin`: Grants administrative access.
+    *   Allows breaking any bookcase.
+    *   Allows modifying privacy/owner of any bookcase.
+    *   Allows using `/bookcase reload`, `/bookcase setowner`, `/bookcase spy`.
+    *   Inherits all other `bookcase.*` permissions.
+    *   Default: `op`
+
+## Configuration (`config.yml`)
+
+See the `CONFIG.md` file for detailed information on configuration options.
+
+Key sections:
+*   `database`: Configure `type` (sqlite or mysql) and connection details.
+*   `bookcase.allowed-items`: List of Bukkit `Material` names allowed in bookcases.
+
+## Database
+
+*   Supports `sqlite` (default, file-based) and `mysql`.
+*   Uses Flyway for automatic schema management. Migration scripts are located within the plugin JAR under `db/migration/common`.
+*   Requires Hibernate libraries (included and relocated in the `-all.jar`).
+
+## Building from Source (Optional)
+
+1.  Clone the repository: `git clone https://github.com/ClockworxRL/Bookcase.git`
+2.  Navigate to the directory: `cd Bookcase`
+3.  Ensure you have JDK 21 installed.
+4.  Build using Gradle Wrapper: `./gradlew build` (or `gradlew.bat build` on Windows).
+5.  The compiled plugin JAR (`Bookcase-x.y.z-all.jar`) will be in the `build/libs/` directory.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). (Assuming MIT - change if needed) 

@@ -1,0 +1,60 @@
+package org.clockworx.bookcase.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.io.Serializable;
+import java.time.Instant;
+
+/**
+ * JPA Entity representing an item stored within a Bookcase.
+ * Maps to the 'bookcase_items' table.
+ * Uses a composite primary key derived from the Bookcase's location and the item slot.
+ */
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@IdClass(BookcaseItemEntity.BookcaseItemPK.class) // Specify the composite primary key class
+public class BookcaseItemEntity {
+
+    // --- Composite Primary Key Fields ---
+    // These fields correspond to the fields in the BookcaseItemPK class
+
+    @Id
+    @ManyToOne(fetch = FetchType.LAZY) // LAZY fetch is usually preferred for ManyToOne
+    @JoinColumns({ // Define the columns mapping to BookcaseEntity's EmbeddedId
+        @JoinColumn(name = "world_uuid", referencedColumnName = "world_uuid"),
+        @JoinColumn(name = "x", referencedColumnName = "x"),
+        @JoinColumn(name = "y", referencedColumnName = "y"),
+        @JoinColumn(name = "z", referencedColumnName = "z")
+    })
+    private BookcaseEntity bookcase; // Reference back to the owning bookcase
+
+    @Id
+    @Column(name = "slot", nullable = false)
+    private int slot;
+
+    // --- Other Fields ---
+
+    @Lob // Large Object Binary type for storing item data
+    @Column(name = "item_data", nullable = false)
+    private byte[] itemData; // Serialized ItemStack
+
+    @CreationTimestamp
+    @Column(name = "added_at", nullable = false, updatable = false)
+    private Instant addedAt;
+
+    // --- Composite Primary Key Class (nested or separate) ---
+    @Data // Lombok for getters/setters/equals/hashCode
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class BookcaseItemPK implements Serializable {
+        private static final long serialVersionUID = 1L; // Recommended for Serializable classes
+        private LocationKey bookcase; // Must match the type and name of the @ManyToOne field above
+        private int slot;
+    }
+} 
