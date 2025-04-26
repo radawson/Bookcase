@@ -170,6 +170,17 @@ public class InventoryManager {
     }
 
     /**
+     * Checks if an inventory corresponding to the given LocationKey is currently open.
+     *
+     * @param locationKey The LocationKey to check.
+     * @return True if an inventory for this location is tracked as open, false otherwise.
+     */
+    public boolean isInventoryOpen(LocationKey locationKey) {
+        // Check if any value in the openInventories map matches the given key
+        return openInventories.containsValue(locationKey);
+    }
+
+    /**
      * Called when the plugin disables to clear tracking.
      */
     public void clear() {

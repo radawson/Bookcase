@@ -148,7 +148,16 @@ public class BookcaseListener implements Listener {
         Player player = event.getPlayer();
         LocationKey locationKey = new LocationKey(block.getLocation());
 
+        // --- Check if inventory is currently open --- 
+        if (inventoryManager.isInventoryOpen(locationKey)) {
+            player.sendMessage(Component.text("Someone has this bookcase open, please close it before breaking.", NamedTextColor.RED));
+            event.setCancelled(true);
+            return;
+        }
+        // -------------------------------------------
+
         // Check if it's a registered bookcase - this needs to block if we need to check perms/drop items
+        // Fetching data AFTER confirming inventory is closed makes it more likely to be up-to-date
         try {
             Bookcase bookcase = dbManager.getBookcaseByLocation(block.getLocation()).join(); // Blocking call needed here
 
