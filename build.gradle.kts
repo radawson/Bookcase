@@ -5,7 +5,7 @@ import java.io.FileOutputStream
 plugins {
     id("java")
     id("com.gradleup.shadow") version "9.0.0-beta12"
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.17"
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.19"
 }
 
 group = "org.clockworx.bookcase"
@@ -55,6 +55,9 @@ dependencies {
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
+
+// Configure paperweight for Mojang-mapped production output
+paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
 
 // Store version at configuration time
 val projectVersion = version.toString()
@@ -120,11 +123,6 @@ val incrementPatchVersion = tasks.register<IncrementPatchVersionTask>("increment
 }
 
 tasks {
-    // Configure reobfuscation to use Mojang mappings for production
-    paperweight {
-        paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArtifactConfiguration.MOJANG_PRODUCTION
-    }
-
     // Configure shadowJar - critical for proper relocation
     shadowJar {
         enableRelocation = false
@@ -192,6 +190,11 @@ tasks {
             )
         }
     }
+}
+
+// Ensure the production JAR is built with the assemble task
+tasks.assemble {
+    dependsOn(tasks.reobfJar)
 }
 
 // Ensure the 'build' task runs the increment task AFTER finishing

@@ -81,7 +81,7 @@ The project uses **Gradle 9.2.1** with **Kotlin DSL** for build configuration.
 ### Key Plugins
 
 - **Java Plugin** - Standard Java compilation
-- **Paperweight Userdev** (`2.0.0-beta.17`) - Paper development environment
+- **Paperweight Userdev** (`2.0.0-beta.19`) - Paper development environment with Mojang mappings
 - **Shadow Plugin** (`9.0.0-beta12`) - Creates fat JAR with dependencies
 
 ### Repositories
@@ -309,14 +309,14 @@ curl -L -o gradle/wrapper/gradle-wrapper.jar \
 
 #### 3. Paperweight Version Incompatibility
 
-**Error:** `data version '7' is not supported`
+**Error:** `data version 'X' is not supported`
 
 **Solution:** Update `paperweight-userdev` plugin version in `build.gradle.kts`:
 ```kotlin
-id("io.papermc.paperweight.userdev") version "2.0.0-beta.17"
+id("io.papermc.paperweight.userdev") version "2.0.0-beta.19"
 ```
 
-Check [PaperMC documentation](https://docs.papermc.io/paper/dev/project-setup/) for the latest compatible version.
+Check [PaperMC documentation](https://docs.papermc.io/paper/dev/userdev/) for the latest compatible version.
 
 #### 4. Dependency Resolution Failures
 
