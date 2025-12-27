@@ -5,7 +5,7 @@ import java.io.FileOutputStream
 plugins {
     id("java")
     id("com.gradleup.shadow") version "9.0.0-beta12"
-    id("io.papermc.paperweight.userdev") version "2.0.0-beta.16"
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.17"
 }
 
 group = "org.clockworx.bookcase"
@@ -17,7 +17,8 @@ repositories {
 }
 
 dependencies {
-    paperweight.paperDevBundle("1.21.5-R0.1-SNAPSHOT")
+    //compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    paperweight.paperDevBundle("1.21.11-R0.1-SNAPSHOT")
     
     // Database - Core
     implementation("org.hibernate:hibernate-core:6.6.13.Final") 
@@ -128,6 +129,11 @@ tasks {
     shadowJar {
         enableRelocation = false
         archiveClassifier.set("all")
+        
+        // Add mappings namespace to shadowJar manifest as well
+        manifest {
+            attributes("paperweight-mappings-namespace" to "mojang")
+        }
 
         // Relocate packages - include all required dependencies
         relocate("com.zaxxer.hikari", "org.clockworx.bookcase.lib.hikari")
@@ -158,7 +164,9 @@ tasks {
                 "Description" to "Stores books and other readable items in bookcases.", 
                 "Authors" to "ClockWorX", 
                 "Website" to "https://gitlab.clockworx.org/dawsonra/Bookcase",
-                "Main" to "org.clockworx.bookcase.BookcasePlugin" 
+                "Main" to "org.clockworx.bookcase.BookcasePlugin",
+                // Tell Paper that this plugin uses Mojang mappings (required for 1.20.5+)
+                "paperweight-mappings-namespace" to "mojang"
             )
         }
         from("LICENSE") {
