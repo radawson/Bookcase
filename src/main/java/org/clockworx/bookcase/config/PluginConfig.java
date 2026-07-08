@@ -176,4 +176,32 @@ public class PluginConfig {
         // Return an immutable copy to prevent external modification
         return Set.copyOf(allowedItems);
     }
+
+    /**
+     * Builds the shared-library connection settings from this configuration.
+     * Used by both Flyway migrations and the Hibernate session manager.
+     * Constructs the JDBC URL from the type-specific config sections
+     * (database.mysql.* or database.sqlite.file relative to the data folder).
+     *
+     * @return the database settings for the clockworx-data layer
+     */
+    public org.clockworx.data.DatabaseSettings getDatabaseSettings() {
+        org.clockworx.data.DatabaseType type = org.clockworx.data.DatabaseType.fromString(databaseType);
+        String url;
+        String user = "";
+        String password = "";
+        if (type == org.clockworx.data.DatabaseType.MYSQL) {
+            url = String.format("jdbc:mysql://%s:%d/%s?useSSL=false&autoReconnect=true",
+                    mysqlHost, mysqlPort, mysqlDatabase);
+            user = mysqlUsername;
+            password = mysqlPassword;
+        } else {
+            java.io.File dbFile = new java.io.File(plugin.getDataFolder(), sqliteFile);
+            dbFile.getParentFile().mkdirs(); // Ensure data folder exists
+            url = "jdbc:sqlite:" + dbFile.getAbsolutePath();
+        }
+        // Flyway owns schema creation; Hibernate validates it against the entities.
+        return new org.clockworx.data.DatabaseSettings(type, url, user, password, tablePrefix,
+                poolMaxSize, poolMinIdle, poolIdleTimeout, poolConnectionTimeout, false, "validate");
+    }
 } 

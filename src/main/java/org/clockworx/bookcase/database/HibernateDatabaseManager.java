@@ -9,35 +9,75 @@ import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
+import java.util.concurrent.Executor;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.clockworx.bookcase.BookcasePlugin;
 import org.clockworx.bookcase.entity.BookcaseEntity;
 import org.clockworx.bookcase.entity.BookcaseItemEntity;
 import org.clockworx.bookcase.entity.LocationKey;
 import org.clockworx.bookcase.model.Bookcase;
+import org.clockworx.data.hibernate.HibernateSessionManager;
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 
 /**
  * Hibernate implementation of the DatabaseManager interface for Bookcase.
  * Handles database operations using JPA/Hibernate entities.
+ *
+ * <p>Session/transaction infrastructure is provided by the shared clockworx-data
+ * library ({@link HibernateSessionManager}), which owns the lazily initialized
+ * SessionFactory and provides async transaction helpers with shutdown guards.
+ * This class contributes the Bookcase-specific entities, queries, ItemStack
+ * serialization, and entity/domain conversions.</p>
  */
 public class HibernateDatabaseManager implements DatabaseManager {
     private final BookcasePlugin plugin;
 
+    /** Shared session/transaction manager from the clockworx-data library. */
+    private final HibernateSessionManager sessions;
+
     public HibernateDatabaseManager(BookcasePlugin plugin) {
         this.plugin = plugin;
+        // Use Paper's async scheduler for better integration with server task tracking.
+        // If the plugin is disabled or shutting down, execute synchronously to avoid
+        // IllegalPluginAccessException.
+        Executor asyncExecutor = task -> {
+            if (plugin.isEnabled() && !isShuttingDown()) {
+                try {
+                    plugin.getServer().getScheduler().runTaskAsynchronously(plugin, task);
+                } catch (IllegalPluginAccessException e) {
+                    // Plugin was disabled between check and scheduling, execute synchronously
+                    task.run();
+                }
+            } else {
+                // During shutdown or when plugin is disabled, execute synchronously
+                task.run();
+            }
+        };
+        this.sessions = new HibernateSessionManager(
+                plugin.getPluginConfig().getDatabaseSettings(),
+                List.of(BookcaseEntity.class, BookcaseItemEntity.class),
+                asyncExecutor,
+                plugin.getLogger());
+    }
+
+    /**
+     * @return true once shutdown of the shared session manager has begun
+     */
+    private boolean isShuttingDown() {
+        return sessions != null && sessions.isShuttingDown();
     }
 
     @Override
     public CompletableFuture<Void> initialize() {
-        // Flyway handles schema, HibernateConfig handles SessionFactory lazy init.
+        // Flyway handles schema; the shared session manager handles SessionFactory init.
         plugin.getLogger().log(Level.INFO, "HibernateDatabaseManager initialized. Schema managed by Flyway.");
-        // Trigger SessionFactory initialization early if desired
+        // Trigger SessionFactory initialization early to fail fast on misconfiguration
         try {
-            HibernateConfig.getSessionFactory();
+            sessions.getSessionFactory();
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to initialize Hibernate SessionFactory during DatabaseManager init", e);
             return CompletableFuture.failedFuture(e); // Fail the init future
@@ -47,8 +87,9 @@ public class HibernateDatabaseManager implements DatabaseManager {
 
     @Override
     public CompletableFuture<Void> shutdown() {
-        // Centralized shutdown in HibernateConfig.shutdown() called by plugin.onDisable()
-        plugin.getLogger().log(Level.INFO, "HibernateDatabaseManager shutdown requested (actual SessionFactory shutdown is centralized).");
+        // Closes the shared SessionFactory (and its connection pool) and marks the
+        // manager as shutting down so in-flight operations short-circuit safely.
+        sessions.shutdown();
         return CompletableFuture.completedFuture(null);
     }
 
@@ -58,7 +99,7 @@ public class HibernateDatabaseManager implements DatabaseManager {
         LocationKey key = new LocationKey(location);
         return CompletableFuture.supplyAsync(() -> {
             // Read operations don't necessarily need a transaction
-            try (Session session = HibernateConfig.getSessionFactory().openSession()) {
+            try (Session session = sessions.getSessionFactory().openSession()) {
                 BookcaseEntity entity = session.get(BookcaseEntity.class, key);
                 return entity != null ? convertToBookcase(entity) : null;
             } catch (Exception e) {
@@ -95,7 +136,7 @@ public class HibernateDatabaseManager implements DatabaseManager {
     public CompletableFuture<List<ItemStack>> getBookcaseItems(LocationKey locationKey) {
         Objects.requireNonNull(locationKey, "LocationKey cannot be null");
         return CompletableFuture.supplyAsync(() -> {
-            try (Session session = HibernateConfig.getSessionFactory().openSession()) {
+            try (Session session = sessions.getSessionFactory().openSession()) {
                 // Fetch the bookcase and its items (EAGER fetch in BookcaseEntity helps here)
                 BookcaseEntity bookcaseEntity = session.get(BookcaseEntity.class, locationKey);
                 if (bookcaseEntity == null) {
@@ -192,61 +233,14 @@ public class HibernateDatabaseManager implements DatabaseManager {
                 .orElse(null);
     }
 
-    // Helper method to execute transactional code safely
-    private <T> CompletableFuture<T> executeTransaction(TransactionFunction<T> function) {
-        return CompletableFuture.supplyAsync(() -> {
-            Transaction tx = null;
-            try (Session session = HibernateConfig.getSessionFactory().openSession()) {
-                tx = session.beginTransaction();
-                T result = function.apply(session);
-                tx.commit();
-                return result;
-            } catch (Exception e) {
-                if (tx != null && tx.isActive()) {
-                    try {
-                        tx.rollback();
-                    } catch (Exception rbEx) {
-                        plugin.getLogger().log(Level.SEVERE, "Transaction rollback failed", rbEx);
-                    }
-                }
-                plugin.getLogger().log(Level.SEVERE, "Database transaction failed", e);
-                throw new RuntimeException("Database transaction failed", e);
-            }
-        });
+    // Helper method to execute transactional code safely via the shared session manager
+    private <T> CompletableFuture<T> executeTransaction(HibernateSessionManager.TransactionFunction<T> function) {
+        return sessions.executeTransaction(function);
     }
 
-    // Helper functional interface for transactions
-    @FunctionalInterface
-    private interface TransactionFunction<T> {
-        T apply(Session session) throws Exception;
-    }
-
-    // Simplified execute function for operations returning Void
-    private CompletableFuture<Void> executeTransactionVoid(VoidTransactionFunction function) {
-        return CompletableFuture.runAsync(() -> {
-            Transaction tx = null;
-            try (Session session = HibernateConfig.getSessionFactory().openSession()) {
-                tx = session.beginTransaction();
-                function.apply(session);
-                tx.commit();
-            } catch (Exception e) {
-                if (tx != null && tx.isActive()) {
-                    try {
-                        tx.rollback();
-                    } catch (Exception rbEx) {
-                        plugin.getLogger().log(Level.SEVERE, "Transaction rollback failed", rbEx);
-                    }
-                }
-                plugin.getLogger().log(Level.SEVERE, "Database transaction failed", e);
-                throw new RuntimeException("Database transaction failed", e);
-            }
-        });
-    }
-
-    // Helper functional interface for void transactions
-    @FunctionalInterface
-    private interface VoidTransactionFunction {
-        void apply(Session session) throws Exception;
+    // Simplified execute function for operations returning Void via the shared session manager
+    private CompletableFuture<Void> executeTransactionVoid(HibernateSessionManager.VoidTransactionFunction function) {
+        return sessions.executeTransactionVoid(function);
     }
 
     // --- Conversion Methods ---

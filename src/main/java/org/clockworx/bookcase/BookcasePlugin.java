@@ -8,7 +8,6 @@ import org.clockworx.bookcase.command.BookcaseCommandExecutor;
 import org.clockworx.bookcase.config.PluginConfig;
 import org.clockworx.bookcase.database.DatabaseInitializer;
 import org.clockworx.bookcase.database.DatabaseManager;
-import org.clockworx.bookcase.database.HibernateConfig;
 import org.clockworx.bookcase.database.HibernateDatabaseManager;
 import org.clockworx.bookcase.inventory.InventoryManager;
 import org.clockworx.bookcase.listener.BookcaseListener;
@@ -58,8 +57,8 @@ public class BookcasePlugin extends JavaPlugin {
 
         // 3. Initialize Database Manager (Hibernate)
         try {
-            // HibernateConfig initializes SessionFactory lazily, but we can trigger it here
-            // The constructor will pass 'this' to HibernateConfig for lazy init if needed
+            // The shared HibernateSessionManager initializes the SessionFactory lazily,
+            // but initialize() triggers it eagerly to fail fast on misconfiguration
             this.databaseManager = new HibernateDatabaseManager(this);
             // Explicitly call initialize which now confirms SessionFactory is ready
             this.databaseManager.initialize().join(); // Wait for completion
@@ -67,7 +66,9 @@ public class BookcasePlugin extends JavaPlugin {
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Failed to initialize Hibernate/DatabaseManager! Disabling plugin.", e);
             // Attempt to clean up Hibernate SessionFactory if it was partially initialized
-            HibernateConfig.shutdown();
+            if (databaseManager != null) {
+                databaseManager.shutdown().join();
+            }
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -78,7 +79,7 @@ public class BookcasePlugin extends JavaPlugin {
             LOGGER.info("InventoryManager initialized.");
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Failed to initialize InventoryManager! Disabling plugin.", e);
-            HibernateConfig.shutdown(); // Clean up previous step
+            databaseManager.shutdown().join(); // Clean up previous step
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -98,18 +99,16 @@ public class BookcasePlugin extends JavaPlugin {
     public void onDisable() {
         LOGGER.info("Disabling Bookcase plugin...");
 
-        // Shutdown DatabaseManager (if initialized)
+        // Shutdown DatabaseManager (if initialized). This closes the Hibernate
+        // SessionFactory and its connection pool via the shared clockworx-data
+        // HibernateSessionManager.
         if (databaseManager != null) {
             try {
-                // Currently a no-op, but good practice to call
                 databaseManager.shutdown().join(); // Wait for completion
             } catch (Exception e) {
                 LOGGER.log(Level.SEVERE, "Error during DatabaseManager shutdown", e);
             }
         }
-
-        // Shutdown Hibernate SessionFactory (this is the important one)
-        HibernateConfig.shutdown();
         LOGGER.info("Database connections closed.");
 
         LOGGER.info("Bookcase plugin disabled.");
