@@ -141,7 +141,7 @@ tasks {
                 "Version" to provider { project.version.toString() },
                 "Description" to "Stores books and other readable items in bookcases.", 
                 "Authors" to "ClockWorX", 
-                "Website" to "https://gitlab.clockworx.org/dawsonra/Bookcase",
+                "Website" to "https://github.com/radawson/Bookcase",
                 "Main" to "org.clockworx.bookcase.BookcasePlugin",
                 // Tell Paper that this plugin uses Mojang mappings (required for 1.20.5+)
                 "paperweight-mappings-namespace" to "mojang"

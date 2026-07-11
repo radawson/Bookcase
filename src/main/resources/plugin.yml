@@ -1,0 +1,46 @@
+# Main plugin definition for Bookcase
+name: Bookcase
+version: ${version} # This will be replaced by Gradle
+main: org.clockworx.bookcase.BookcasePlugin
+api-version: '1.21'
+authors: [ClockWorX]
+description: Stores books and other readable items in bookcases.
+website: https://github.com/radawson/Bookcase
+
+permissions:
+  bookcase.use:
+    description: Allows using bookcases.
+    default: true
+  bookcase.create.public:
+    description: Allows creating public bookcases.
+    default: true
+  bookcase.create.private:
+    description: Allows creating private bookcases.
+    default: op # Or adjust as needed
+  bookcase.admin:
+    description: Allows administrative actions for Bookcase.
+    default: op
+    children:
+      bookcase.use: true
+      bookcase.create.public: true
+      bookcase.create.private: true
+      # bookcase.reload: true # Add when command is implemented
+      # bookcase.spy: true # Add if making spy command separate permission
+      # bookcase.setowner: true # Add if making setowner separate permission
+  bookcase.destroy.admin:
+    description: Allows breaking any bookcase, regardless of ownership.
+    default: op
+
+# commands: # TODO: Add commands later
+#  bookcase:
+#    description: Main command for Bookcase.
+#    usage: /<command> [subcommand]
+#    permission: bookcase.admin # Or a more specific command permission
+#    aliases: [bc]
+commands:
+  bookcase:
+    description: Main command for the Bookcase plugin.
+    usage: "/bookcase [reload|info|public|private|setowner|spy]"
+    aliases: [bc]
+    permission: bookcase.use # Base permission required to use any subcommand
+    # Subcommand permissions are checked within the code

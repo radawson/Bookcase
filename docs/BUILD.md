@@ -99,7 +99,7 @@ The build uses the following Maven repositories:
 
 1. **Clone the repository:**
    ```bash
-   git clone https://gitlab.clockworx.org/dawsonra/Bookcase.git
+   git clone https://github.com/radawson/Bookcase.git
    cd Bookcase
    ```
 

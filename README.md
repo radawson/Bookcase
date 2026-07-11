@@ -14,7 +14,7 @@ A Spigot/Paper plugin that allows players to use Bookshelf blocks as functional 
 
 ## Installation
 
-1.  Download the latest `Bookcase-x.y.z-all.jar` file from the [Releases page](https://gitlab.clockworx.org/dawsonra/Bookcase/releases) (Replace with actual link when available).
+1.  Download the latest `Bookcase-x.y.z-all.jar` file from the [Releases page](https://github.com/radawson/Bookcase/releases).
 2.  Place the downloaded JAR file into your server's `plugins` directory.
 3.  Restart your Minecraft server.
 4.  The plugin will generate its default configuration file (`config.yml`) and database file (if using SQLite) inside `plugins/Bookcase/`.
@@ -86,7 +86,7 @@ Key sections:
 
 ## Building from Source (Optional)
 
-1.  Clone the repository: `git clone https://github.com/ClockworxRL/Bookcase.git`
+1.  Clone the repository: `git clone https://github.com/radawson/Bookcase.git`
 2.  Navigate to the directory: `cd Bookcase`
 3.  Ensure you have JDK 21 installed.
 4.  Build using Gradle Wrapper: `./gradlew build` (or `gradlew.bat build` on Windows).
