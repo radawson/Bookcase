@@ -19,9 +19,25 @@ repositories {
 dependencies {
     paperweight.paperDevBundle("26.1.2.build.74-stable")
     
-    // Shared Clockworx data layer (Hibernate + Flyway + HikariCP + JDBC drivers)
-    // Provided via composite build from ../clockworx-data (see settings.gradle.kts)
-    implementation("org.clockworx:clockworx-data:0.1.0-SNAPSHOT")
+    // Shared Clockworx data layer. Its own classes are bundled; its heavy Maven deps
+    // (Hibernate/Flyway/HikariCP/JDBC) are NOT shaded (isTransitive=false) -- they are loaded
+    // at runtime by Paper's library-loader (the `libraries:` node in plugin.yml). Removes the
+    // per-plugin relocation + service-file merge and shrinks the jar from ~35 MB to a few hundred KB.
+    implementation("org.clockworx:clockworx-data:0.1.0-SNAPSHOT") { isTransitive = false }
+
+    // DB stack -- compile-only: compiled against, but provided at runtime by the library-loader,
+    // not bundled. Keep in sync with clockworx-data's api() deps and plugin.yml `libraries:`.
+    compileOnly("org.hibernate:hibernate-core:6.6.40.Final")
+    compileOnly("org.hibernate:hibernate-community-dialects:6.6.40.Final")
+    compileOnly("org.hibernate.orm:hibernate-hikaricp:6.6.40.Final")
+    compileOnly("jakarta.persistence:jakarta.persistence-api:3.1.0")
+    compileOnly("org.flywaydb:flyway-core:12.10.0")
+    compileOnly("org.flywaydb:flyway-mysql:12.10.0")
+    compileOnly("com.zaxxer:HikariCP:7.1.0")
+    compileOnly("org.jboss.logging:jboss-logging:3.6.1.Final")
+    compileOnly("org.xerial:sqlite-jdbc:3.53.2.0")
+    compileOnly("com.mysql:mysql-connector-j:9.1.0")
+    compileOnly("org.postgresql:postgresql:42.7.11")
 
     // Use Logback for SLF4J implementation compatible with Paper
     implementation("ch.qos.logback:logback-classic:1.5.37") 
@@ -107,27 +123,20 @@ tasks {
     shadowJar {
         enableAutoRelocation = false
         archiveClassifier.set("all")
-        
+        // Flyway/Hibernate discover plugins via META-INF/services files; the default EXCLUDE strategy
+        // drops duplicate service paths before mergeServiceFiles() combines them, leaving Flyway's
+        // PluginRegister empty -> NPE. INCLUDE lets the merge see them all.
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
         // Add mappings namespace to shadowJar manifest as well
         manifest {
             attributes("paperweight-mappings-namespace" to "mojang")
         }
 
-        // Relocate packages - include all required dependencies
-        relocate("com.zaxxer.hikari", "org.clockworx.bookcase.lib.hikari")
-        relocate("org.hibernate", "org.clockworx.bookcase.lib.hibernate")
-        relocate("org.jboss.logging", "org.clockworx.bookcase.lib.jboss.logging")
-        relocate("jakarta.persistence", "org.clockworx.bookcase.lib.jakarta.persistence")
-        // SLF4J API is usually provided by the server environment (like Paper), avoid relocating unless necessary
-        // relocate("org.slf4j", "org.clockworx.bookcase.lib.slf4j") 
-        relocate("org.flywaydb", "org.clockworx.bookcase.lib.flywaydb")
-        relocate("ch.qos.logback", "org.clockworx.bookcase.lib.logback") // Relocate Logback
-        // Relocate the Xerial part of SQLite driver, but NOT the core org.sqlite part
-        relocate("org.xerial.sqlite", "org.clockworx.bookcase.lib.xerial.sqlite")
-        
-        // IMPORTANT: Specifically exclude the core SQLite package from relocation
-        // to prevent breaking native library loading (JNI).
-        exclude("org/sqlite/**") 
+        // The DB stack (Hibernate/Flyway/HikariCP/JDBC) is loaded at runtime via Paper's
+        // library-loader (the `libraries:` node in plugin.yml), so it is neither bundled nor
+        // relocated here. Only the plugin's own bundled Logback is relocated.
+        relocate("ch.qos.logback", "org.clockworx.bookcase.lib.logback")
 
         // Merge service files - critical for service provider loading
         mergeServiceFiles()

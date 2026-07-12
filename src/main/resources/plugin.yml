@@ -7,6 +7,22 @@ authors: [ClockWorX]
 description: Stores books and other readable items in bookcases.
 website: https://github.com/radawson/Bookcase
 
+# Shared DB stack loaded at runtime by Paper's library-loader (Maven Central + transitives),
+# instead of being shaded/relocated into the jar. Removes the Flyway service-merge shading
+# bug and keeps the jar tiny. Keep in sync with clockworx-data's api() dependencies.
+libraries:
+  - org.hibernate:hibernate-core:6.6.40.Final
+  - org.hibernate:hibernate-community-dialects:6.6.40.Final
+  - org.hibernate.orm:hibernate-hikaricp:6.6.40.Final
+  - jakarta.persistence:jakarta.persistence-api:3.1.0
+  - org.flywaydb:flyway-core:12.10.0
+  - org.flywaydb:flyway-mysql:12.10.0
+  - com.zaxxer:HikariCP:7.1.0
+  - org.jboss.logging:jboss-logging:3.6.1.Final
+  - org.xerial:sqlite-jdbc:3.53.2.0
+  - com.mysql:mysql-connector-j:9.1.0
+  - org.postgresql:postgresql:42.7.11
+
 permissions:
   bookcase.use:
     description: Allows using bookcases.
