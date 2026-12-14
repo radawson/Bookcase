@@ -86,11 +86,18 @@ Key sections:
 
 ## Building from Source (Optional)
 
-1.  Clone the repository: `git clone https://github.com/radawson/Bookcase.git`
-2.  Navigate to the directory: `cd Bookcase`
-3.  Ensure you have JDK 21 installed.
-4.  Build using Gradle Wrapper: `./gradlew build` (or `gradlew.bat build` on Windows).
-5.  The compiled plugin JAR (`Bookcase-x.y.z-all.jar`) will be in the `build/libs/` directory.
+The project compiles with JDK 25. `settings.gradle.kts` includes the sibling checkout `../clockworx-data` as a composite build, so that library has to sit next to this repository.
+
+1.  Clone both repositories side by side:
+    ```bash
+    git clone https://github.com/radawson/clockworx-data.git
+    git clone https://github.com/radawson/Bookcase.git
+    cd Bookcase
+    ```
+2.  Build the usable plugin JAR: `./gradlew shadowJar` (or `gradlew.bat shadowJar` on Windows).
+3.  Install `build/libs/Bookcase-x.y.z-all.jar` into the server's `plugins` directory.
+
+Pushes to `main` and pull requests run that same `shadowJar` build in GitHub Actions (`.github/workflows/ci.yml`) and upload `Bookcase-x.y.z-all.jar` as a workflow artifact. See `docs/BUILD.md` for the full build guide.
 
 ## License
 

@@ -21,10 +21,14 @@ Before building the project, ensure you have the following installed:
 
 ### Required Software
 
-- **Java Development Kit (JDK) 21 or later**
-  - The project requires Java 21 as specified in `build.gradle.kts`
+- **Java Development Kit (JDK) 25**
+  - The project requires Java 25 as specified in `build.gradle.kts` (`JavaLanguageVersion.of(25)`)
   - Verify installation: `java -version`
-  - Recommended: OpenJDK 21 or Oracle JDK 21
+  - Recommended: Eclipse Temurin 25
+
+- **clockworx-data checkout**
+  - `settings.gradle.kts` includes `../clockworx-data` as a composite build
+  - Clone https://github.com/radawson/clockworx-data next to this repository before building
 
 - **Gradle 9.2.1** (or later)
   - The project uses Gradle Wrapper, so Gradle is automatically downloaded
@@ -41,8 +45,8 @@ Before building the project, ensure you have the following installed:
 **Bookcase** is a Minecraft Paper/Spigot plugin that allows players to use Bookshelf blocks as functional storage for books and other readable items.
 
 - **Group ID:** `org.clockworx.bookcase`
-- **Current Version:** See `gradle.properties` (currently `0.1.8`)
-- **Target Minecraft Version:** 1.21.11 (Paper API)
+- **Current Version:** See `gradle.properties` (currently `0.1.16`)
+- **Target Minecraft Version:** Paper 26.1 (Paper API)
 - **Build System:** Gradle with Kotlin DSL
 
 ## Project Structure
@@ -81,8 +85,8 @@ The project uses **Gradle 9.2.1** with **Kotlin DSL** for build configuration.
 ### Key Plugins
 
 - **Java Plugin** - Standard Java compilation
-- **Paperweight Userdev** (`2.0.0-beta.19`) - Paper development environment with Mojang mappings
-- **Shadow Plugin** (`9.0.0-beta12`) - Creates fat JAR with dependencies
+- **Paperweight Userdev** (`2.0.0-beta.21`) - Paper development environment with Mojang mappings
+- **Shadow Plugin** (`9.5.1`) - Creates the usable plugin JAR (classifier `-all`)
 
 ### Repositories
 
@@ -97,23 +101,30 @@ The build uses the following Maven repositories:
 
 ### Quick Start
 
-1. **Clone the repository:**
+1. **Clone this repository and the shared data library side by side:**
    ```bash
+   git clone https://github.com/radawson/clockworx-data.git
    git clone https://github.com/radawson/Bookcase.git
    cd Bookcase
    ```
+   The Bookcase directory and `clockworx-data` must be siblings. The build substitutes `org.clockworx:clockworx-data` with that included build.
 
-2. **Build the project:**
+2. **Build the usable plugin JAR:**
    ```bash
    # Linux/Mac
-   ./gradlew build
+   ./gradlew shadowJar
    
    # Windows
-   gradlew.bat build
+   gradlew.bat shadowJar
    ```
+   `shadowJar` produces the deployable JAR. The `build` task also runs `incrementPatchVersion`, which rewrites `gradle.properties` after a successful build.
 
 3. **Find the output:**
-   The compiled plugin JAR will be in `build/libs/Bookcase-<version>-all.jar`
+   The plugin JAR to install is `build/libs/Bookcase-<version>-all.jar`
+
+### Continuous Integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests targeting `main`. The job uses Temurin JDK 25, clones `clockworx-data` to `../clockworx-data`, runs `./gradlew shadowJar`, and uploads `build/libs/Bookcase-*-all.jar` as the `Bookcase-JAR` workflow artifact (kept for 90 days).
 
 ### Build Commands
 
@@ -291,10 +302,10 @@ The version is used in:
 
 **Error:** `error: source release X requires target release X`
 
-**Solution:** Ensure JDK 21 is installed and being used:
+**Solution:** Ensure JDK 25 is installed and being used:
 ```bash
-java -version  # Should show version 21.x.x
-export JAVA_HOME=/path/to/jdk21  # Set if needed
+java -version  # Should show version 25.x.x
+export JAVA_HOME=/path/to/jdk25  # Set if needed
 ```
 
 #### 2. Gradle Wrapper Issues
@@ -460,8 +471,8 @@ Before committing or releasing:
 
 ---
 
-**Last Updated:** 2025-12-26  
+**Last Updated:** 2026-12-14  
 **Gradle Version:** 9.2.1  
-**Java Version:** 21  
-**Paper Version:** 1.21.11-R0.1-SNAPSHOT
+**Java Version:** 25  
+**Paper Version:** 26.1.2.build.74-stable
 
