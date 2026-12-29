@@ -4,13 +4,28 @@ on:
   push:
     branches:
       - main
+      - dev
   pull_request:
     branches:
       - main
+      - dev
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     
     steps:
       - name: Checkout code
@@ -37,6 +52,11 @@ jobs:
       
       - name: Make gradlew executable
         run: chmod +x gradlew
+
+      - name: Run tests
+        env:
+          BOOKCASE_TEST_REQUIRE_MYSQL: "true"
+        run: ./gradlew test
       
       - name: Build shadow JAR
         run: ./gradlew shadowJar

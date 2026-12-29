@@ -26,11 +26,19 @@ public class DatabaseInitializer {
     /**
      * Initializes the database by running Flyway migrations.
      *
+     * <p>Existing databases that applied the original hardcoded V1 script keep
+     * their tables. A targeted checksum repair updates only the known legacy V1
+     * history checksum so placeholder-based validation succeeds. The configured
+     * table prefix is applied through Flyway's {@code ${tablePrefix}} placeholder
+     * and the prefixed schema history table.</p>
+     *
      * @throws FlywayException if migrations fail.
      */
     public void initialize() throws FlywayException {
-        FlywayMigrator.migrate(plugin.getClass().getClassLoader(),
+        ClassLoader classLoader = plugin.getClass().getClassLoader();
+        LegacyFlywayChecksumRepair.repairIfNeeded(classLoader, config.getDatabaseSettings(), plugin.getLogger());
+        FlywayMigrator.migrate(classLoader,
                 config.getDatabaseSettings(), plugin.getLogger(),
-                "classpath:db/migration/common");
+                LegacyFlywayChecksumRepair.MIGRATION_LOCATION);
     }
 }

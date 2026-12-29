@@ -61,7 +61,9 @@ desktop.ini
 
 # Local configuration files
 local.properties
+# Ignore runtime copies of config.yml, but keep the plugin default resource.
 config.yml
+!src/main/resources/config.yml
 plugin.yml
 
 # Database files

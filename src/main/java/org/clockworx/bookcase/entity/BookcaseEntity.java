@@ -14,7 +14,12 @@ import java.util.UUID;
 
 /**
  * JPA Entity representing a Bookcase stored in the database.
- * Maps to the 'bookcase_bookcases' table.
+ *
+ * <p>The physical table name is {@code {tablePrefix}BookcaseEntity}. Hibernate
+ * applies the configured prefix through {@code PrefixPhysicalNamingStrategy};
+ * Flyway creates the same name from the {@code ${tablePrefix}} placeholder.
+ * With the default prefix {@code bookcase_} the table is
+ * {@code bookcase_BookcaseEntity}.</p>
  */
 @Entity
 @Data
