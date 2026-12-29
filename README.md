@@ -83,7 +83,7 @@ Key sections:
 *   Supports `sqlite` (default, file-based) and `mysql`.
 *   Table names use the configurable `database.table-prefix` (default `bookcase_`) on both backends. The legacy key `database.prefix` is accepted as a deprecated alias.
 *   Uses Flyway for automatic schema management. Migration scripts are located within the plugin JAR under `db/migration/common` and substitute `${tablePrefix}` so custom prefixes create matching tables.
-*   Existing databases that already use the default `bookcase_` prefix keep their current tables. On upgrade, Flyway history is repaired only for the known V1 checksum change caused by the placeholder script.
+*   Existing databases that already use the default `bookcase_` prefix keep their current tables. On upgrade, Flyway history is repaired only when a successful V1 row still has the known checksum from the original hardcoded script.
 *   Hibernate, Flyway, and JDBC libraries are loaded at runtime from the `libraries` list in `plugin.yml`.
 
 ## Building from Source (Optional)

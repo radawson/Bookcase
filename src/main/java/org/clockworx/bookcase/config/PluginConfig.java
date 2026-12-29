@@ -119,11 +119,7 @@ public class PluginConfig {
 
         // Canonical key is database.table-prefix. Existing configs that still use
         // the legacy database.prefix alias continue to work, with a warning.
-        TablePrefixResolver.Resolution prefixResolution = TablePrefixResolver.resolve(
-                config.contains(TablePrefixResolver.CANONICAL_KEY),
-                config.getString(TablePrefixResolver.CANONICAL_KEY),
-                config.contains(TablePrefixResolver.LEGACY_KEY),
-                config.getString(TablePrefixResolver.LEGACY_KEY));
+        TablePrefixResolver.Resolution prefixResolution = resolveTablePrefix(config);
         this.tablePrefix = prefixResolution.prefix();
         if (prefixResolution.legacyKeyPresent()) {
             if (prefixResolution.usedLegacyKey()) {
@@ -136,6 +132,29 @@ public class PluginConfig {
                         + "' is set. Remove '" + TablePrefixResolver.LEGACY_KEY + "' from config.yml.");
             }
         }
+    }
+
+    /**
+     * Resolves the table prefix from a loaded configuration.
+     *
+     * <p>Paper registers the packaged {@code config.yml} as configuration
+     * defaults. {@link FileConfiguration#contains(String)} therefore reports
+     * {@code database.table-prefix} as present even when the on-disk file only
+     * sets the legacy {@code database.prefix} key. Presence is checked with
+     * {@code contains(path, true)} so those existing files keep their legacy
+     * prefix. Values are read only when the key is actually set in the file.</p>
+     *
+     * @param config the loaded plugin configuration, including jar defaults
+     * @return the resolved prefix and whether the legacy key supplied it
+     */
+    static TablePrefixResolver.Resolution resolveTablePrefix(FileConfiguration config) {
+        boolean canonicalPresent = config.contains(TablePrefixResolver.CANONICAL_KEY, true);
+        boolean legacyPresent = config.contains(TablePrefixResolver.LEGACY_KEY, true);
+        return TablePrefixResolver.resolve(
+                canonicalPresent,
+                canonicalPresent ? config.getString(TablePrefixResolver.CANONICAL_KEY) : null,
+                legacyPresent,
+                legacyPresent ? config.getString(TablePrefixResolver.LEGACY_KEY) : null);
     }
 
     // --- Getters ---

@@ -72,7 +72,7 @@ bookcase:
 *   **`type`**: Specifies which database system to use.
     *   `sqlite`: Uses a simple file-based database (`bookcase.db` by default) stored within the plugin's folder. Good for smaller servers or easy setup.
     *   `mysql`: Uses an external MySQL database server. Recommended for larger servers or if you already have a MySQL server running.
-*   **`table-prefix`**: Prefix applied to every Bookcase table name, including `BookcaseEntity`, `BookcaseItemEntity`, and the Flyway schema history table. The default is `bookcase_`. Existing databases that already use this default keep their current table names. Set a different prefix only for a new database, or after migrating existing tables to the new names. The older key `database.prefix` is still accepted as a deprecated alias; if both keys are present, `database.table-prefix` wins.
+*   **`table-prefix`**: Prefix applied to every Bookcase table name, including `BookcaseEntity`, `BookcaseItemEntity`, and the Flyway schema history table. The default is `bookcase_`. Existing databases that already use this default keep their current table names. Set a different prefix only for a new database, or after migrating existing tables to the new names. The older key `database.prefix` is still accepted as a deprecated alias when `database.table-prefix` is absent from the on-disk file; Paper's packaged defaults do not count as setting the canonical key. If both keys are present in the file, `database.table-prefix` wins.
 *   **`mysql`**: Contains connection details required only if `type` is set to `mysql`.
     *   `host`: The hostname or IP address of your MySQL server.
     *   `port`: The port your MySQL server is running on (default is `3306`).

@@ -95,6 +95,22 @@ class TablePrefixMigrationTest {
     }
 
     @Test
+    void sqlite_failedLegacyV1_isNotRepairedOrRerun() throws Exception {
+        DatabaseSettings settings = sqliteSettings("failed-legacy.db", "bookcase_");
+        applyLegacyMigration(settings);
+        insertSampleRow(settings, "bookcase_");
+        markV1Failed(settings);
+
+        LegacyFlywayChecksumRepair.repairIfNeeded(
+                TablePrefixMigrationTest.class.getClassLoader(), settings, LOGGER);
+
+        assertEquals(LegacyFlywayChecksumRepair.LEGACY_V1_CHECKSUM, appliedV1Checksum(settings));
+        assertFalse(appliedV1Succeeded(settings));
+        assertPrefixedTables(settings, "bookcase_");
+        assertEquals(1, countBookcases(settings, "bookcase_"));
+    }
+
+    @Test
     void mysql_defaultAndCustomPrefixes_createMatchingTables() throws Exception {
         requireMysql();
 
@@ -131,6 +147,26 @@ class TablePrefixMigrationTest {
         assertPrefixedTables(settings, "bookcase_");
         assertEquals(1, countBookcases(settings, "bookcase_"));
         assertHibernateCanQuery(settings, "bookcase_");
+    }
+
+    @Test
+    void mysql_failedLegacyV1_isNotRepairedOrRerun() throws Exception {
+        requireMysql();
+
+        String database = "bookcase_prefix_failed_legacy";
+        recreateMysqlDatabase(database);
+        DatabaseSettings settings = mysqlSettings(database, "bookcase_");
+        applyLegacyMigration(settings);
+        insertSampleRow(settings, "bookcase_");
+        markV1Failed(settings);
+
+        LegacyFlywayChecksumRepair.repairIfNeeded(
+                TablePrefixMigrationTest.class.getClassLoader(), settings, LOGGER);
+
+        assertEquals(LegacyFlywayChecksumRepair.LEGACY_V1_CHECKSUM, appliedV1Checksum(settings));
+        assertFalse(appliedV1Succeeded(settings));
+        assertPrefixedTables(settings, "bookcase_");
+        assertEquals(1, countBookcases(settings, "bookcase_"));
     }
 
     /**
@@ -241,6 +277,39 @@ class TablePrefixMigrationTest {
             try (ResultSet resultSet = statement.executeQuery()) {
                 assertTrue(resultSet.next());
                 return resultSet.getInt(1);
+            }
+        }
+    }
+
+    /**
+     * Marks the applied V1 history row as failed without dropping existing tables.
+     *
+     * @param settings database settings for the test schema
+     */
+    private static void markV1Failed(DatabaseSettings settings) throws SQLException {
+        try (Connection connection = open(settings);
+             PreparedStatement statement = connection.prepareStatement(
+                     "UPDATE " + settings.historyTableName() + " SET success = ? WHERE version = ?")) {
+            statement.setBoolean(1, false);
+            statement.setString(2, "1");
+            assertEquals(1, statement.executeUpdate());
+        }
+    }
+
+    /**
+     * Returns whether the V1 history row is recorded as successful.
+     *
+     * @param settings database settings for the test schema
+     * @return {@code true} when V1 succeeded
+     */
+    private static boolean appliedV1Succeeded(DatabaseSettings settings) throws SQLException {
+        try (Connection connection = open(settings);
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT success FROM " + settings.historyTableName() + " WHERE version = ?")) {
+            statement.setString(1, "1");
+            try (ResultSet resultSet = statement.executeQuery()) {
+                assertTrue(resultSet.next());
+                return resultSet.getBoolean(1);
             }
         }
     }
