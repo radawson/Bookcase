@@ -14,17 +14,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     services:
-      mariadb:
-        image: mariadb:11
+      mysql:
+        image: mysql:8.4
         env:
-          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_ROOT_HOST: "%"
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot --silent"
           --health-interval=10s
           --health-timeout=5s
-          --health-retries=10
+          --health-retries=12
     
     steps:
       - name: Checkout code
@@ -53,6 +54,8 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run tests
+        env:
+          BOOKCASE_TEST_REQUIRE_MYSQL: "true"
         run: ./gradlew test
       
       - name: Build shadow JAR

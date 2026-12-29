@@ -3,6 +3,7 @@ package org.clockworx.bookcase.database;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Path;
@@ -95,7 +96,7 @@ class TablePrefixMigrationTest {
 
     @Test
     void mysql_defaultAndCustomPrefixes_createMatchingTables() throws Exception {
-        assumeTrue(mysqlAvailable(), "MySQL/MariaDB is not available on localhost:3306");
+        requireMysql();
 
         String defaultDb = "bookcase_prefix_default";
         String customDb = "bookcase_prefix_custom";
@@ -116,7 +117,7 @@ class TablePrefixMigrationTest {
 
     @Test
     void mysql_legacyDefaultDatabase_repairsChecksumWithoutRenamingTables() throws Exception {
-        assumeTrue(mysqlAvailable(), "MySQL/MariaDB is not available on localhost:3306");
+        requireMysql();
 
         String database = "bookcase_prefix_legacy";
         recreateMysqlDatabase(database);
@@ -199,6 +200,8 @@ class TablePrefixMigrationTest {
             Long count = session.createQuery("select count(b) from BookcaseEntity b", Long.class)
                     .getSingleResult();
             assertTrue(count >= 0);
+        } catch (RuntimeException e) {
+            throw new AssertionError("Hibernate could not query prefix '" + prefix + "': " + rootCause(e), e);
         } finally {
             sessions.shutdown();
         }
@@ -262,6 +265,19 @@ class TablePrefixMigrationTest {
         return DriverManager.getConnection(settings.url(), settings.user(), settings.password());
     }
 
+    /**
+     * Skips MySQL tests locally when no server is listening, unless CI requires MySQL.
+     */
+    private static void requireMysql() {
+        if (mysqlAvailable()) {
+            return;
+        }
+        if ("true".equalsIgnoreCase(System.getenv("BOOKCASE_TEST_REQUIRE_MYSQL"))) {
+            fail("MySQL is required for this test but is not available on localhost:3306");
+        }
+        assumeTrue(false, "MySQL is not available on localhost:3306");
+    }
+
     private static boolean mysqlAvailable() {
         try (Connection ignored = DriverManager.getConnection(mysqlUrl("mysql"), mysqlUser(), mysqlPassword())) {
             return true;
@@ -297,5 +313,13 @@ class TablePrefixMigrationTest {
 
     private static String mysqlPassword() {
         return System.getenv().getOrDefault("BOOKCASE_TEST_MYSQL_PASSWORD", "");
+    }
+
+    private static String rootCause(Throwable error) {
+        Throwable current = error;
+        while (current.getCause() != null && current.getCause() != current) {
+            current = current.getCause();
+        }
+        return current.getClass().getName() + ": " + current.getMessage();
     }
 }
