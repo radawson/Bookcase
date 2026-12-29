@@ -1,6 +1,6 @@
 # Bookcase Plugin
 
-A Spigot/Paper plugin that allows players to use Bookshelf blocks as functional storage for books and other configurable readable items.
+A Paper plugin that allows players to use Bookshelf blocks as functional storage for books and other configurable readable items.
 
 ## Features
 
@@ -75,14 +75,16 @@ A Spigot/Paper plugin that allows players to use Bookshelf blocks as functional 
 See the `CONFIG.md` file for detailed information on configuration options.
 
 Key sections:
-*   `database`: Configure `type` (sqlite or mysql) and connection details.
+*   `database`: Configure `type` (sqlite or mysql), `table-prefix` (default `bookcase_`), and connection details.
 *   `bookcase.allowed-items`: List of Bukkit `Material` names allowed in bookcases.
 
 ## Database
 
 *   Supports `sqlite` (default, file-based) and `mysql`.
-*   Uses Flyway for automatic schema management. Migration scripts are located within the plugin JAR under `db/migration/common`.
-*   Requires Hibernate libraries (included and relocated in the `-all.jar`).
+*   Table names use the configurable `database.table-prefix` (default `bookcase_`) on both backends. The legacy key `database.prefix` is accepted as a deprecated alias.
+*   Uses Flyway for automatic schema management. Migration scripts are located within the plugin JAR under `db/migration/common` and substitute `${tablePrefix}` so custom prefixes create matching tables.
+*   Existing databases that already use the default `bookcase_` prefix keep their current tables. On upgrade, Flyway history is repaired only for the known V1 checksum change caused by the placeholder script.
+*   Hibernate, Flyway, and JDBC libraries are loaded at runtime from the `libraries` list in `plugin.yml`.
 
 ## Building from Source (Optional)
 

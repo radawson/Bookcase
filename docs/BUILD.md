@@ -68,6 +68,7 @@ Bookcase/
 │       │   └── org/clockworx/bookcase/
 │       └── resources/         # Resource files
 │           ├── plugin.yml     # Plugin metadata
+│           ├── config.yml     # Default plugin configuration
 │           └── db/             # Database migration scripts
 ├── docs/                      # Documentation
 │   ├── BUILD.md              # This file
@@ -124,7 +125,7 @@ The build uses the following Maven repositories:
 
 ### Continuous Integration
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests targeting `main`. The job uses Temurin JDK 25, clones `clockworx-data` to `../clockworx-data`, runs `./gradlew shadowJar`, and uploads `build/libs/Bookcase-*-all.jar` as the `Bookcase-JAR` workflow artifact (kept for 90 days).
+`.github/workflows/ci.yml` runs on pushes to `main` and `dev`, and on pull requests targeting those branches. The job uses Temurin JDK 25, clones `clockworx-data` to `../clockworx-data`, runs `./gradlew test` and `./gradlew shadowJar`, and uploads `build/libs/Bookcase-*-all.jar` as the `Bookcase-JAR` workflow artifact (kept for 90 days).
 
 ### Build Commands
 

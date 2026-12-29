@@ -11,8 +11,14 @@ import java.time.Instant;
 
 /**
  * JPA Entity representing an item stored within a Bookcase.
- * Maps to the 'bookcase_items' table.
- * Uses a composite primary key derived from the Bookcase's location and the item slot.
+ *
+ * <p>The physical table name is {@code {tablePrefix}BookcaseItemEntity}. Hibernate
+ * applies the configured prefix through {@code PrefixPhysicalNamingStrategy};
+ * Flyway creates the same name from the {@code ${tablePrefix}} placeholder.
+ * With the default prefix {@code bookcase_} the table is
+ * {@code bookcase_BookcaseItemEntity}.</p>
+ *
+ * <p>Uses a composite primary key derived from the Bookcase's location and the item slot.</p>
  */
 @Entity
 @Data

@@ -47,8 +47,21 @@ dependencies {
     compileOnly("org.projectlombok:lombok:1.18.46")
     annotationProcessor("org.projectlombok:lombok:1.18.46")
     
-    // Add any additional dependencies here
-    // testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
+    // Unit and migration tests. The plugin keeps the DB stack compile-only
+    // because Paper loads it at runtime, so tests declare the same libraries.
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.hibernate:hibernate-core:6.6.40.Final")
+    testImplementation("org.hibernate:hibernate-community-dialects:6.6.40.Final")
+    testImplementation("org.hibernate.orm:hibernate-hikaricp:6.6.40.Final")
+    testImplementation("jakarta.persistence:jakarta.persistence-api:3.1.0")
+    testImplementation("org.flywaydb:flyway-core:12.10.0")
+    testImplementation("org.flywaydb:flyway-mysql:12.10.0")
+    testImplementation("com.zaxxer:HikariCP:7.1.0")
+    testImplementation("org.jboss.logging:jboss-logging:3.6.1.Final")
+    testImplementation("org.xerial:sqlite-jdbc:3.53.2.0")
+    testImplementation("com.mysql:mysql-connector-j:9.1.0")
+    testImplementation("org.slf4j:slf4j-simple:2.0.17")
 }
 
 java {

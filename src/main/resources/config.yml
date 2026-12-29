@@ -1,0 +1,60 @@
+# Configuration file for Bookcase v${version}
+
+# Database settings
+database:
+  # Type of database to use.
+  # Options: sqlite, mysql
+  # Default: sqlite
+  type: sqlite
+
+  # Prefix applied to every Bookcase table, including the Flyway history table.
+  # Use this when several plugins share one MySQL database.
+  # The default bookcase_ keeps existing tables unchanged.
+  # Canonical key: database.table-prefix
+  # Legacy alias (deprecated): database.prefix
+  table-prefix: bookcase_
+
+  # Settings for MySQL (ignored if type is sqlite)
+  mysql:
+    host: localhost
+    port: 3306
+    database: bookcase
+    username: user
+    password: password
+    # Connection pool settings (HikariCP)
+    # These control how the plugin manages connections to your MySQL server.
+    # Adjust these based on your server resources and expected load.
+    pool-settings:
+      # Maximum number of connections the plugin will keep open to the database.
+      maximum-pool-size: 10
+      # Minimum number of idle connections to keep ready.
+      minimum-idle: 5
+      # Maximum time (milliseconds) the plugin will wait for a connection from the pool.
+      connection-timeout: 30000 # (30 seconds)
+      # Maximum time (milliseconds) a connection can sit idle before being potentially closed.
+      idle-timeout: 600000 # (10 minutes)
+      # Maximum lifetime (milliseconds) of a connection before it's retired (prevents stale connections).
+      max-lifetime: 1800000 # (30 minutes)
+
+  # Settings for SQLite (ignored if type is mysql)
+  sqlite:
+    # File path for the SQLite database, relative to the plugin's data folder (`plugins/Bookcase/`).
+    # Default: bookcase.db
+    file: bookcase.db
+
+# Bookcase settings
+bookcase:
+  # List of item Material names that are allowed to be stored in bookcases.
+  # Items not in this list cannot be placed into a bookcase inventory.
+  # See https://jd.papermc.io/paper/org/bukkit/Material.html for valid names.
+  # Names are case-insensitive.
+  allowed-items:
+    - BOOK
+    - WRITTEN_BOOK
+    - WRITABLE_BOOK
+    - KNOWLEDGE_BOOK
+    - ENCHANTED_BOOK
+    - MAP
+    - FILLED_MAP
+    - PAPER
+    - NAME_TAG # Example of adding another item

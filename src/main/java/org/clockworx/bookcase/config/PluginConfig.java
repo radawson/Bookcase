@@ -117,9 +117,25 @@ public class PluginConfig {
             plugin.getLogger().warning("No valid items found in bookcase.allowed-items list. Bookcases will not accept any items by default.");
         }
 
-        // Load table prefix, defaulting to "bookcase_" if empty or missing
-        String prefix = config.getString("database.table-prefix", "bookcase_");
-        this.tablePrefix = (prefix == null || prefix.trim().isEmpty()) ? "bookcase_" : prefix;
+        // Canonical key is database.table-prefix. Existing configs that still use
+        // the legacy database.prefix alias continue to work, with a warning.
+        TablePrefixResolver.Resolution prefixResolution = TablePrefixResolver.resolve(
+                config.contains(TablePrefixResolver.CANONICAL_KEY),
+                config.getString(TablePrefixResolver.CANONICAL_KEY),
+                config.contains(TablePrefixResolver.LEGACY_KEY),
+                config.getString(TablePrefixResolver.LEGACY_KEY));
+        this.tablePrefix = prefixResolution.prefix();
+        if (prefixResolution.legacyKeyPresent()) {
+            if (prefixResolution.usedLegacyKey()) {
+                plugin.getLogger().warning("Config key '" + TablePrefixResolver.LEGACY_KEY
+                        + "' is deprecated; rename it to '" + TablePrefixResolver.CANONICAL_KEY
+                        + "'. The legacy value '" + this.tablePrefix + "' will continue to be used.");
+            } else {
+                plugin.getLogger().warning("Config key '" + TablePrefixResolver.LEGACY_KEY
+                        + "' is deprecated and ignored because '" + TablePrefixResolver.CANONICAL_KEY
+                        + "' is set. Remove '" + TablePrefixResolver.LEGACY_KEY + "' from config.yml.");
+            }
+        }
     }
 
     // --- Getters ---
@@ -182,6 +198,9 @@ public class PluginConfig {
      * Used by both Flyway migrations and the Hibernate session manager.
      * Constructs the JDBC URL from the type-specific config sections
      * (database.mysql.* or database.sqlite.file relative to the data folder).
+     * The resolved {@code database.table-prefix} is passed through so Flyway
+     * placeholders, the schema history table, and Hibernate table names all
+     * share the same prefix.
      *
      * @return the database settings for the clockworx-data layer
      */
