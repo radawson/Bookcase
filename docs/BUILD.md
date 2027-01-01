@@ -125,7 +125,7 @@ The build uses the following Maven repositories:
 
 ### Continuous Integration
 
-`.github/workflows/ci.yml` runs on pushes to `main` and `dev`, and on pull requests targeting those branches. The job uses Temurin JDK 25, clones `clockworx-data` to `../clockworx-data`, runs `./gradlew test` and `./gradlew shadowJar`, and uploads `build/libs/Bookcase-*-all.jar` as the `Bookcase-JAR` workflow artifact (kept for 90 days).
+`.github/workflows/ci.yml` calls the shared reusable workflow `radawson/.github/.github/workflows/minecraft-plugin-ci.yml@main`. It runs on pushes to `main` and `dev`, and on pull requests targeting those branches. The workflow uses Temurin JDK 25, checks out `clockworx-data` beside this repository, runs `./gradlew build -x :jar -x incrementPatchVersion`, verifies that the resolved Paper API version starts with `26.1`, and uploads the built jars as a workflow artifact. MySQL-backed tests skip when no MySQL server is listening on localhost:3306.
 
 ### Build Commands
 

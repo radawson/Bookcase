@@ -99,7 +99,7 @@ The project compiles with JDK 25. `settings.gradle.kts` includes the sibling che
 2.  Build the usable plugin JAR: `./gradlew shadowJar` (or `gradlew.bat shadowJar` on Windows).
 3.  Install `build/libs/Bookcase-x.y.z-all.jar` into the server's `plugins` directory.
 
-Pushes to `main` and pull requests run that same `shadowJar` build in GitHub Actions (`.github/workflows/ci.yml`) and upload `Bookcase-x.y.z-all.jar` as a workflow artifact. See `docs/BUILD.md` for the full build guide.
+Pushes to `main` and `dev`, and pull requests targeting those branches, run the shared Minecraft plugin CI workflow (`.github/workflows/ci.yml`). That workflow checks out `clockworx-data` beside this repository, builds with Gradle on JDK 25, and uploads the produced jars as a workflow artifact. See `docs/BUILD.md` for the full build guide.
 
 ## License
 
